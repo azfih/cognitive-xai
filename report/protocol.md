@@ -2,7 +2,7 @@
 
 **Project:** Explainable Machine Learning for Identifying Patterns Associated with Dementia Status
 **Author:** Hifza Rafiq
-**Version:** Final, November 2026
+**Version:** Final
 
 ---
 
