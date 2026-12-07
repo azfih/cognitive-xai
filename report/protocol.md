@@ -1,9 +1,8 @@
-# Research Protocol
+# Study Design
 
 **Project:** Explainable Machine Learning for Identifying Patterns Associated with Dementia Status
-**Author:** Hifza
-**Version:** 1.0 (October 2026)
-**Status:** Written before running any models. Changes after this point will be listed in a "Changes log" at the bottom.
+**Author:** Hifza Rafiq
+**Version:** Final, November 2026
 
 ---
 
@@ -11,9 +10,7 @@
 
 Machine learning models can predict cognitive impairment from clinical and brain-volume data, but a high score alone is not enough. When digital healthcare products are designed, a model should not only predict well, it should also rely on features that are consistent with established medical research. A model that predicts well for the wrong reasons cannot be trusted.
 
-_In my own words:_ This research question is important because, when we design real digital products, we should design them so that they not only predict cognitive decline using the correct features, but also so that we can check whether those features are consistent with medical research.
-
-This project builds on my undergraduate final year project, CereBloom (a cognitive-health platform), where I worked on the backend/AI side. CereBloom was a software project with limited data and was not clinically validated. This project is a smaller and more careful study of one question: what are the models actually relying on?
+This project builds on my undergraduate final year project, CereBloom (a cognitive-health platform), where I worked on the backend and AI side. CereBloom was a software project with limited data and was not clinically validated. This project is a smaller and more careful study of one question: what are the models actually relying on?
 
 ## 2. Research question
 
@@ -27,135 +24,133 @@ This project builds on my undergraduate final year project, CereBloom (a cogniti
 
 ## 3. Dataset
 
-- **Name:** OASIS Longitudinal (Open Access Series of Imaging Studies), downloaded from Kaggle as `oasis_longitudinal.csv`.
-- **Size:** 373 rows (visits) from 150 people, aged 60 to 98. Each person has 2 to 5 visits.
-- **Important consequence:** the real number of independent people is 150, not 373. Rows from the same person are related, so they must never be split between training and testing (see Section 7).
-- **Data use:** the raw data file is not uploaded to this repository. The README links to the source and tells readers where to place the file.
+- **Name:** OASIS-2 longitudinal dataset (Open Access Series of Imaging Studies; Marcus et al., 2010). Only the table of demographic, clinical and brain-measurement values is used, not the MRI images.
+- **Size:** 373 visits from 150 people (88 women, 62 men), aged 60 to 96 at the first visit (up to 98 at later visits). Each person has 2 to 5 visits, on average about two years apart. All participants are right-handed.
+- **Consequence:** the number of independent people is 150, not 373. Rows from the same person are related, so they are never split between training and testing (Section 7.3).
+- **Data availability:** the data file is not included in this repository (see the README).
 
-## 4. Label (what the model predicts)
+## 4. Label
 
-- The label is **dementia status** per visit: `0` if CDR = 0, `1` if CDR > 0.
-- CDR (Clinical Dementia Rating) is the clinician's rating that defines the label, so it is **never** used as a feature.
-- Class counts: 206 rows with label 0 and 167 rows with label 1. Classes are fairly balanced, so no oversampling is planned.
-- Most label-1 rows have CDR = 0.5, which means _very mild_ impairment. In this report the label is therefore described as "dementia status (including very mild)", not as a confirmed diagnosis.
+- The label is dementia status per visit: `0` if CDR = 0 and `1` if CDR > 0.
+- CDR (Clinical Dementia Rating) is a clinician's rating assigned from interviews with the participant and a family member, without test scores. It defines the label and is never used as a feature.
+- Class counts: 206 visits with label 0 and 167 with label 1. The classes are fairly balanced, so no oversampling is used.
+- Most label-1 visits have CDR 0.5 (123 of 167), which means very mild impairment. The label is therefore described as dementia status including very mild impairment, not as a confirmed diagnosis.
+- By person: 72 stayed nondemented, 64 had dementia at the first visit, and 14 developed it later.
 - The `Group` column (Nondemented / Demented / Converted) is not used, because it is built from the same diagnosis information as the label.
 
 ## 5. Features
 
-**Used in Experiment B (main):**
+**Experiment B (without MMSE):**
 
-| Feature | Meaning                                                                     |
-| ------- | --------------------------------------------------------------------------- |
-| Age     | Age in years                                                                |
-| Sex     | Male/Female, converted to 1/0                                               |
-| EDUC    | Years of education                                                          |
-| SES     | Socioeconomic status score                                                  |
-| eTIV    | Estimated total intracranial volume (head size)                             |
-| nWBV    | Normalized whole-brain volume (how much brain tissue relative to head size) |
+| Feature | Meaning                                                                        |
+| ------- | ------------------------------------------------------------------------------ |
+| Age     | Age in years                                                                   |
+| Sex     | Male = 1, female = 0                                                           |
+| EDUC    | Years of education                                                             |
+| SES     | Socioeconomic status, 1 (highest) to 5 (lowest)                                |
+| eTIV    | Estimated total intracranial volume (cm³), a measure of head size              |
+| nWBV    | Normalized whole-brain volume: the proportion of the brain mask that is tissue |
 
-**Added in Experiment A:** MMSE (Mini-Mental State Examination, a 30-point cognitive test).
+**Experiment A** adds MMSE (Mini-Mental State Examination, 0 to 30, 30 best).
 
-**Excluded, and why**
+**Columns not used**
 
-| Column             | Reason                                                                 |
-| ------------------ | ---------------------------------------------------------------------- |
-| CDR                | Defines the label (would leak the answer)                              |
-| Group              | Built from the diagnosis (would leak the answer)                       |
-| Visit, MR Delay    | Track time in the study, not the person's condition                    |
-| MRI ID, Subject ID | Identifiers (Subject ID is used only to keep a person's rows together) |
-| Hand               | Same value for everyone                                                |
-| ASF                | Carries almost the same information as eTIV                            |
+| Column             | Reason                                                                   |
+| ------------------ | ------------------------------------------------------------------------ |
+| CDR                | Defines the label                                                        |
+| Group              | Built from the diagnosis                                                 |
+| Visit, MR Delay    | Track time in the study, not the person's condition                      |
+| MRI ID, Subject ID | Identifiers (Subject ID is used only to keep a person's visits together) |
+| Hand               | Same value for everyone                                                  |
+| ASF                | Almost the same information as eTIV                                      |
 
 ## 6. Experiments
 
-- **Experiment A:** Age, Sex, EDUC, SES, eTIV, nWBV **plus MMSE**.
-- **Experiment B:** the same features **without MMSE**.
+- **Experiment B:** Age, Sex, EDUC, SES, eTIV, nWBV.
+- **Experiment A:** the same features plus MMSE.
 
-MMMSE is a direct test of cognition and is closely related to what CDR measures. In OASIS, however, CDR was assigned from clinical interviews without psychometric scores (Marcus et al., 2010), so MMSE is not used to define the label. Comparing A and B shows how much the models rely on MMSE.
+MMSE is a direct test of cognition and is closely related to what CDR measures. In OASIS, however, CDR was assigned from clinical interviews without psychometric scores (Marcus et al., 2010), so MMSE is not used to define the label. Comparing A and B shows how much the models rely on MMSE.
 
 ## 7. Methods
 
-**Preprocessing**
+### 7.1 Preprocessing
 
-- Missing values: SES has 19 missing values and MMSE has 2. They are filled with the median.
-- The median and the scaling are learned from the **training part only** in each round, using a scikit-learn Pipeline, so no information from the test part leaks in.
-- Scaling is applied for Logistic Regression.
+- All 373 visits are used and no rows are removed.
+- Missing values (SES 19, MMSE 2) are replaced with the median.
+- Features are standardised for Logistic Regression only. The tree-based models need no rescaling.
+- The medians and scaling values are learned from the training part of each round only, inside a scikit-learn Pipeline, so that no information from the test part leaks in.
+- No oversampling and no automatic feature selection are used.
 
-**Models**
+### 7.2 Models
 
-1. Baseline: always predict the most common class (the "dumb" model every real result must beat).
-2. Logistic Regression
-3. Random Forest
-4. XGBoost
+| Model               | Settings                                                           |
+| ------------------- | ------------------------------------------------------------------ |
+| Baseline            | Always predicts the most frequent class                            |
+| Logistic Regression | Maximum 1,000 iterations; standardised features                    |
+| Random Forest       | 200 trees; maximum depth 4                                         |
+| XGBoost             | 100 trees; maximum depth 2; learning rate 0.1; log-loss evaluation |
 
-Hyperparameters are kept small and simple. No large search, because with 150 people a big search would overfit the validation results.
+Settings are fixed in advance and not tuned, because with 150 people tuning could overfit the validation results. All other settings are library defaults.
 
-**Fair testing**
+### 7.3 Evaluation
 
-- Grouped cross-validation: all rows from the same person (`Subject ID`) stay together, either all in training or all in testing (`GroupKFold`).
-- The procedure is repeated with different groupings, and results are reported as mean ± standard deviation, never as one single number.
+- Grouped cross-validation: all visits of one person stay together, either all in training or all in testing (5 folds, grouped by Subject ID, with similar class proportions in each fold).
+- The procedure is repeated 10 times with different random groupings of people, giving 50 test rounds per model. Results are reported as mean ± standard deviation.
+- A check confirmed that no person appears in both the training and test parts in any round.
+- Each model is evaluated in both Experiment A and Experiment B.
 
-**Metrics**
+### 7.4 Metrics
 
-- Recall (the most important here: of the people with dementia signs, how many were caught)
-- Precision
-- F1
-- ROC-AUC
-- Confusion matrix
-
-All are reported. No single "winner metric" is chosen to make the results look better.
+Accuracy, precision, recall, F1 and ROC-AUC are all reported. Recall receives particular attention, because missing a person with dementia signs is the more costly error in a screening setting.
 
 ## 8. Explainability (SHAP)
 
-- SHAP is applied to Logistic Regression (best performer) and Random Forest (best tree-based model), and the important features are compared between them.
-- SHAP values are computed on **held-out test data only**, not on training data.
-- Global view: which features matter most overall (summary plot).
-- Local view: 2 to 3 individual cases explained, including at least one case the model got wrong.
-- Comparison: the results are compared with established medical findings. For example, lower brain volume (nWBV) and older age are expected to be associated with higher dementia risk, and MMSE with lower scores. Findings that do not match are reported and discussed, not hidden.
-- Caution: age, eTIV, and nWBV are related to each other, so SHAP scores can be shared between related features. This is stated as a limitation.
+- SHAP is applied to Logistic Regression (highest ROC-AUC) and to Random Forest (performed at least as well as XGBoost on ROC-AUC).
+- SHAP values are computed only for people held out of training in each round.
+- The importance of a feature is its mean absolute SHAP value. Summary plots come from one random grouping of people, and importance values are averaged over five groupings. The two models use different units, so ranks are compared and not raw values.
+- The order of sex and nWBV is checked over 20 random groupings.
+- The relation between age and nWBV is described with a Logistic Regression on age alone and on age plus nWBV (standardised variables, fitted to all visits for description only).
+- The results are compared with published medical findings (see the paper, Section 7), and findings that do not match are reported.
+- Age, eTIV and nWBV are related to each other, and education and SES are related, so SHAP credit can be shared between them. SHAP describes what the models rely on, not what causes dementia.
 
 ## 9. Error analysis
 
-- Which people are consistently misclassified?
-- Are the errors concentrated in borderline cases (CDR = 0.5)?
-- How do the errors differ between Experiment A and Experiment B?
+For Logistic Regression, one run of the 5-fold grouped cross-validation is used to count correct decisions, false alarms and missed visits, and to see how the missed visits are spread across CDR levels, with and without MMSE.
 
 ## 10. Risks and how they are handled
 
-| Risk                           | How it is handled                                                             |
-| ------------------------------ | ----------------------------------------------------------------------------- |
-| Label leakage                  | CDR and Group are never features                                              |
-| Same person in train and test  | Grouped cross-validation by Subject ID                                        |
-| Preprocessing leakage          | Imputation and scaling are done inside each training round only               |
-| Very small sample (150 people) | Repeated validation, report spread, avoid claiming small differences are real |
-| Overfitting through tuning     | Small, simple hyperparameter choices                                          |
-| Over-claiming                  | The study is not clinically validated and makes no diagnostic claim           |
+| Risk                           | How it is handled                                                            |
+| ------------------------------ | ---------------------------------------------------------------------------- |
+| Label leakage                  | CDR and Group are never features                                             |
+| Same person in train and test  | Grouped cross-validation by Subject ID, with an overlap check                |
+| Preprocessing leakage          | Imputation and scaling are learned inside each training round only           |
+| Very small sample (150 people) | Repeated validation, reporting the spread, no claims about small differences |
+| Overfitting through tuning     | Fixed, simple settings                                                       |
+| Over-claiming                  | The study is not clinically validated and makes no diagnostic claim          |
 
-## 11. Expected limitations (to be written fully in the report)
+## 11. Limitations
 
-- Small dataset (150 people) from a single study cohort, with no external validation.
-- The label includes very mild impairment, so it is not a confirmed diagnosis.
-- Related features may share SHAP importance.
-- Results show associations in this dataset, not causes, and are not a clinical tool.
+- 150 people from a single research centre, mostly volunteers, and no external validation.
+- The test rounds reuse the same people, so the spread reflects how people were split and not the uncertainty in a new sample.
+- The label includes very mild impairment and is not a confirmed diagnosis.
+- Related features can share SHAP credit, and years of education is only a rough proxy for educational attainment.
+- Only three models with fixed settings were compared.
+- Results show associations in this dataset, not causes, and the models are not a clinical tool.
 
-## 12. Related work read so far
+## 12. Key references
 
-- Lundberg & Lee (2017), _A Unified Approach to Interpreting Model Predictions_ (SHAP).
-- Mikhailova & Mikhailova (2026), _Machine learning approaches for early detection of cognitive decline: A comparative study using the OASIS-3 dataset_. A different, larger dataset. Gradient boosting scored best (weighted F1 about 0.86). The authors removed CDR, MMSE and diagnosis codes to avoid leakage, but used basic feature importance and not SHAP, which is the gap this project addresses. Their feature selection appears to use the full dataset before splitting, which this project avoids.
-- To read next: Marcus et al. (2010), the OASIS longitudinal dataset paper.
+- Marcus et al. (2010). Open Access Series of Imaging Studies: Longitudinal MRI data in nondemented and demented older adults.
+- Lundberg & Lee (2017). A unified approach to interpreting model predictions.
+- Mikhailova & Mikhailova (2026). Machine learning approaches for early detection of cognitive decline: A comparative study using the OASIS-3 dataset.
+- Jahan et al. (2023). Explainable AI-based Alzheimer's prediction and management using multimodal data.
+- Medical sources for the comparison: Frisoni et al. (2010); Livingston et al. (2024); Stern (2012); Fotenos et al. (2008); Mielke et al. (2014); Crum et al. (1993).
 
-## 13. Timeline
+## 13. Outputs
 
-| Month    | Goal                                             |
-| -------- | ------------------------------------------------ |
-| October  | Protocol, first look at the data, baseline model |
-| November | All 3 models, Experiments A and B, evaluation    |
-| December | SHAP and error analysis                          |
-| January  | Report, graphs, GitHub cleanup                   |
-| February | Polish, CV, personal statement                   |
-
-## Changes log
-
-- v1.0 (October 2026): first version.
-- v1.1 (October 2026): SHAP will be applied to Logistic Regression as well as Random Forest, because Logistic Regression performed best in the repeated validation.
-- v1.2: corrected the description of MMSE after reading Marcus et al. (2010).
+| Output                                      | Location                         |
+| ------------------------------------------- | -------------------------------- |
+| First 5-fold results                        | `report/results_v1.csv`          |
+| Repeated validation results (main)          | `report/results_v2_repeated.csv` |
+| Notebooks, in order                         | `notebooks/01` to `notebooks/05` |
+| Figures (ROC-AUC chart, SHAP summary plots) | `figures/`                       |
+| Results notes                               | `report/findings_notes.md`       |

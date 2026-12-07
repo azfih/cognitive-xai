@@ -1,14 +1,14 @@
-# Findings notes (working draft, October 2026)
+# Findings Notes
 
-These are working notes, not the final report. Explainability (SHAP) is planned but not done yet.
+Notes on the results, kept alongside the paper. The numbers match Tables 3 to 5 of the paper. The full results are in `report/results_v2_repeated.csv`.
 
 ## Agenda
 
-To analyze the models' performance with and without MMSE, and then, for the best-performing models, to see which features contribute most to the predictions (SHAP, planned next).
+Analyse the performance of the models with and without MMSE, and use SHAP to see which features the best-performing models rely on.
 
-## Baseline experiment
+## Baseline
 
-First I built a "dumb" model that always predicts the most common class. It sets the benchmark that every other model has to beat.
+A model that always predicts the most common class sets the benchmark that every other model must beat.
 
 | Metric    | Baseline (always majority) |
 | --------- | -------------------------- |
@@ -18,11 +18,9 @@ First I built a "dumb" model that always predicts the most common class. It sets
 | F1        | 0.00                       |
 | ROC-AUC   | 0.50                       |
 
-A first run with 5-fold person-level validation (Logistic Regression, Random Forest, XGBoost, with and without MMSE) is saved in `report/results_v1.csv`. It showed the same overall pattern as the repeated validation below: MMSE helps a lot.
-
 ## Repeated validation (main results)
 
-I repeated the person-level validation 10 times with different random groupings of people (50 test rounds in total). Values are mean ± standard deviation. The full table is in `report/results_v2_repeated.csv`.
+Person-level 5-fold cross-validation repeated 10 times with different random groupings of people (50 test rounds). Values are mean ± standard deviation.
 
 | Experiment    | Model               | Accuracy    | Precision   | Recall      | F1          | ROC-AUC     |
 | ------------- | ------------------- | ----------- | ----------- | ----------- | ----------- | ----------- |
@@ -35,33 +33,33 @@ I repeated the person-level validation 10 times with different random groupings 
 | A (with MMSE) | Random Forest       | 0.80 ± 0.05 | 0.85 ± 0.07 | 0.68 ± 0.09 | 0.75 ± 0.06 | 0.87 ± 0.04 |
 | A (with MMSE) | XGBoost             | 0.78 ± 0.05 | 0.81 ± 0.08 | 0.69 ± 0.10 | 0.74 ± 0.07 | 0.86 ± 0.04 |
 
-Repeating the validation 10 times (50 test rounds) gave more stable estimates than a single 5-round run. Logistic Regression remained the best or tied-best model in both experiments, but the differences between models were mostly within the spread.
-
 ## Findings
 
-1. **MMSE effect (RQ2):** For Logistic Regression, removing MMSE reduced ROC-AUC from 0.91 to 0.76 and recall from 0.73 to 0.64. Random Forest and XGBoost showed the same pattern. This is a clear sign that MMSE carries a large share of the predictive signal for dementia status.MMSE measures cognitive impairment directly, so it carries a large share of the signal. It is not part of how the CDR label was assigned (Marcus et al., 2010).
+1. **MMSE effect (RQ2).** For Logistic Regression, removing MMSE reduced ROC-AUC from 0.91 to 0.76 and recall from 0.73 to 0.64. Random Forest and XGBoost showed the same pattern, and the differences were larger than the standard deviations. MMSE measures cognition directly, so it carries a large share of the signal. It is not part of how the CDR label was assigned (Marcus et al., 2010).
 
-2. **Model comparison (RQ1):** In the repeated validation, the best model was Logistic Regression, with ROC-AUC 0.91 in Experiment A and 0.76 in Experiment B. The baseline got 0.50. The gaps between the three models were smaller than the spread between test rounds, so no model can be called clearly better. A simple, easy-to-interpret model performed at least as well as the more complex ones.
+2. **Model comparison (RQ1).** Logistic Regression had the highest ROC-AUC in both experiments (0.91 with MMSE, 0.76 without), but the differences between the three models were within the spread between test rounds, so no model can be called clearly better. A simple model performed at least as well as the more complex ones.
 
-3. **Missed cases:** With Logistic Regression (one run, 5-fold person-level validation), 61 visits with dementia signs were missed without MMSE and 46 with MMSE, out of 167. Without MMSE there were also 50 false alarms, and with MMSE 24. These counts are visits (rows), not people.
+3. **Missed cases.** With Logistic Regression (one run of 5-fold person-level validation), 61 of 167 visits with dementia signs were missed without MMSE and 46 with MMSE. False alarms were 50 without MMSE and 24 with MMSE. These counts are visits, not people.
 
-4. **Where the misses are:** Almost all the misses were at CDR 0.5, which means very mild impairment. Without MMSE, 50 of the 61 misses were CDR 0.5 (41% of those 123 visits were missed). With MMSE, 45 of the 46 misses were CDR 0.5 (37% missed), while CDR 1.0 was almost always caught (1 of 41 missed). MMSE therefore helped most with clearer cases, and very mild cases stayed hard. (CDR 2.0 has only 3 visits, so it says nothing.) My hypothesis is that people with very mild impairment look similar to healthy people on these features, so there is little signal to separate them. This is a hypothesis, not a proven fact. Since very mild cases are where early detection matters most, a future study could model severity levels (for example CDR 0, 0.5, 1 or above) instead of a yes/no label. I am not doing this in this project because there are too few visits at CDR 1 or above.
+4. **Where the misses are.** Almost all misses were at CDR 0.5 (very mild impairment): 50 of 61 without MMSE (41% of the 123 visits at that level) and 45 of 46 with MMSE (37%). MMSE helped most at CDR 1: 9 of 41 visits were missed without MMSE and 1 of 41 with it. CDR 2 has only 3 visits, so it says nothing. A possible reason is that very mild impairment looks similar to healthy ageing on these features. This was not tested.
 
-5. **Limitations:** The data contain only 150 people (373 visits) from a single study cohort, with no external validation, so the results show associations in this dataset and are not a clinical tool. The label also includes very mild impairment (CDR 0.5), so it is not a confirmed diagnosis.
+5. **Without MMSE (SHAP).** Both models ranked nWBV, Sex and EDUC as the top three features and SES last (Logistic Regression: 0.84, 0.70, 0.63; Random Forest: 0.097, 0.077, 0.071). Lower nWBV, fewer years of education and male sex pushed predictions toward dementia signs. Over 20 random groupings, nWBV ranked above Sex in both models every time.
 
-## SHAP results (RQ3)
+6. **With MMSE (SHAP).** MMSE dominated in both models, about three times larger than the next feature (Logistic Regression 2.13 vs 0.75; Random Forest 0.188 vs 0.061). The importance of nWBV fell when MMSE was added (Logistic Regression 0.84 to 0.70; Random Forest 0.097 to 0.061), which suggests that MMSE carries part of the signal that brain volume carries on its own. Sex and nWBV were close, and their order differed between the models: over 20 random groupings, Sex ranked above nWBV in Logistic Regression and below it in Random Forest every time (mean importance difference −0.045 and +0.008). The difference is consistent but small.
 
-SHAP was computed on held-out people only, for Logistic Regression and Random Forest, and averaged over 5 different random groupings of people. The two models use different units, so I compared the ranks and not the raw values.
+7. **Results that need caution.**
+   - **Sex:** 60% of the 160 visits of men and 33% of the 213 visits of women have dementia signs, so the models use Sex because of this pattern in the data. It may reflect how the cohort was assembled and is not interpreted as a finding about sex and dementia.
+   - **Age:** age alone had almost no association with the label (dementia signs in 42% of visits at ages 60 to 70, 47% at 71 to 80, 45% at 81 to 90, and 31% at 91 to 100, the last group having only 16 visits). Age and nWBV are related (correlation −0.52). In a Logistic Regression, the age coefficient was −0.04 with age alone and −0.57 once nWBV was added, which suggests that age acts as an adjustment for brain volume. It does not mean that older age protects against dementia.
+   - **SES:** the two models disagreed on its direction. SES is strongly related to education (correlation −0.72), so it should not be interpreted on its own.
 
-6. **Without MMSE (Experiment B):** Both models ranked nWBV, Sex and EDUC as the top three features and SES last (Logistic Regression: 0.84, 0.70, 0.63; Random Forest: 0.097, 0.077, 0.071). Lower brain volume (nWBV) and lower education pushed predictions toward dementia signs.
+8. **Limits of the explanations.** SHAP shows what the models rely on, not what causes dementia. Both models see the same 150 people, so quirks of the dataset appear in both. Summary plots come from one random grouping of people, and the importance values are averaged over five.
 
-7. **With MMSE (Experiment A):** MMSE dominated in both models, about three times larger than the next feature (Logistic Regression 2.13 vs 0.75; Random Forest 0.188 vs 0.061). Sex and nWBV were close to each other and swapped ranks between the models, so that difference is small. nWBV importance fell when MMSE was added (Logistic Regression 0.84 to 0.70, Random Forest 0.097 to 0.061), which suggests MMSE carries part of the signal the brain-volume feature had.
+9. **Limitations.** 150 people from a single research centre, no external validation, and a label that includes very mild impairment. The results show associations in this dataset and are not a clinical tool.
 
-8. **Results that need caution:**
-   - Sex: in this dataset 60% of male visits and 33% of female visits have dementia signs, so the models use Sex because of the data. This is probably a feature of how the cohort was built and not a medical finding.
-   - Age: Age alone had almost no association with dementia signs (coefficient -0.04), but became negative (-0.57) once nWBV was included. This suggests Age acts as an adjustment for brain volume, and does not mean that older age protects against dementia.
-   - SES: it pointed in opposite directions in the two models. It is strongly related to education (correlation -0.72), so education and SES should be interpreted together and not separately.
+## Comparison with published findings
 
-9. **Limits of these explanations:** SHAP shows what the models rely on, not what causes dementia. Both models see the same 150 people, so dataset quirks would appear in both. Plots come from one grouping of people (seed 0).
+See the Discussion (Section 7) of the paper.
 
-10. **Still to do:** compare the main findings with published medical sources (evidence table).
+## Future work
+
+Model severity levels (CDR 0, 0.5, and 1 or above) instead of a yes/no label, add regional brain measures such as hippocampal volume, and test the models on a larger dataset and an independent cohort.
