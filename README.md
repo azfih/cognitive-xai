@@ -80,8 +80,8 @@ Tested with Python 3.14.
 
 ```bash
 # 1. Get the code
-git clone https://github.com/<your-username>/gks-cognitive-xai.git
-cd gks-cognitive-xai
+git clone https://github.com/azfih/cognitive-xai.git
+cd cognitive-xai
 
 # 2. Create an environment and install packages
 python -m venv .venv
@@ -131,10 +131,6 @@ In each notebook, use **Kernel → Restart and Run All**. Results are saved to `
 The OASIS-2 data are **not redistributed** here. The data can be requested from OASIS (www.oasis-brains.org) under its Data Use Agreement. A copy of the tabular file used in this project was obtained from Kaggle, and OASIS was contacted about official access.
 
 Marcus, D. S., Fotenos, A. F., Csernansky, J. G., Morris, J. C., & Buckner, R. L. (2010). Open Access Series of Imaging Studies: Longitudinal MRI data in nondemented and demented older adults. *Journal of Cognitive Neuroscience, 22*(12), 2677–2684. https://doi.org/10.1162/jocn.2009.21407
-
-## Use of AI
-
-AI assistance (Claude, Anthropic) was used as a supplementary tool for code drafting, debugging support, and language editing. The author determined the research questions and methodology, reviewed and adapted the code, independently conducted and executed the experiments, analyzed and verified the results against the dataset and cited literature, and takes full responsibility for the research and its findings.
 
 ## Contact
 
